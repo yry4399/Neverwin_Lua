@@ -31,6 +31,40 @@
 - **状态组（右列点位管理下方）**：Allow Insecure 开关 + 一键重载 + 作者信息 + 闲鱼链接（系统浏览器打开）
 - **数据文件**：`helper_data.txt` 存放点位（de_dust2 / de_mirage / de_nuke 等），改名/删除/新增均保留原格式
 
+> 这是基于 Lineup API 的旧分支，无需额外加载器。若你使用带 **Lineup API** 的加载器，请用下面的 `helper_silent_v2.lua`（静默投掷 + 纯预测寻点）。
+
+### helper_silent_v2.lua — 道具助手 v2（静默投掷 / 纯预测寻点）
+
+在 `grenade_helper.lua` 基础上重构的重制版，改用 **Lineup API** 接管世界移动、视角与按键，并调用引擎原生抛物线预测。侧边栏名 **Helper**，分「主页 / 位置 / 编辑器 / 道具寻点」四个页签。
+
+**运行前提（必须满足，否则脚本会直接报错停止加载）**
+
+- 必须使用带 **Lineup API 1.0.4 / 1.0.5** 的加载器（`neverlosecs2UPDATED(3.11).exe`）启动 CS2
+- 需要在 Lua 页面为本脚本开启 **allow insecure**（读取内存、剪贴板导入需要）
+- 脚本开头的 `assert` 会逐项校验 `lineup.api_version`、`quantized_world_movement`、`movement_readiness`，缺失时给出明确提示
+
+**功能**
+
+- **回放执行**：按住热键走到点位 → 对齐视角 → 自动拉环投掷；到达点位且开启「自动投掷」时，按住热键即自动投掷，需松开热键才能再次触发
+- **静默投掷**：保持相机自由，只让命令角度跟随投掷点；关闭时先转向再投掷并恢复相机
+- **瞄准模式**：关闭（手动对准）/ 正常（平滑瞄准 + 视野范围）/ 激进（在视野内直接使用投掷角度），配「平滑」速度与「视野 FOV」范围
+- **世界标签**：3D 手雷图标 + 点位名称 / 距离、准星点（未就绪 / 就绪双色）、FOV 圈、穿墙显示、隐藏重复项（同手雷同位置同角度去重）
+- **弹道显示**：显示弹道 / 预览弹道 / 记录弹道。记录弹道会把实投逐帧采样与预测曲线叠合对比，并在控制台输出出手点、初速、方向差
+- **点位编辑（编辑器页签）**：投掷按键（左键满力 / 左右键中力 / 右键短距）、跳跃、投掷延迟、助跑方向 + 帧数 + 步行、恢复方向 / 连跳 / 下蹲、急停加速 0-100%、超级投掷、危险标记
+- **来源管理**：多来源（启用 / 所有地图），点位按来源归档，支持隐藏重复项合并显示
+- **道具寻点（自动点位创建）**：A 点下拉选择目标实体 → 到 B 点手持对应手雷锁定 → 勾选允许动作（下蹲 / 助跑 / 跳投 / 延迟投掷 / Super Toss / AirStrafe / 多档力度）→ 开始纯预测枚举寻点；候选按落点误差 + 复杂度排序实时列出，可手动选择并保存到已有来源
+- **出手速度自校正**：实投后把实测出手初速与预测初速比对，自动迭代调整起跑位置——实测偏慢就把起跑点后移增加助跑距离，后方有墙则改为前移；速度差收敛到 6u/s 以内或迭代 6 次后锁定。预测与回放都从同一偏移起跑点起步，**预览即实投目标**，而不是用实测去覆盖预测
+- **数据存储**：走平台 `db` 接口自动读写 `scripts\data\db\<脚本目录>\sources.json`，**无需手动放置 `helper_data.txt`**；点位改名 / 删除 / 保存后自动落盘
+
+**已知限制**
+
+- 出手速度自校正目前只作用于**普通站立助跑投掷**；跳投 / 空中加速（AirStrafe）/ Super Toss 的引擎继承规则不同，暂不自动校正
+- 高密度候选搜索可能触发引擎 `CPrediction::PerformPrediction executed too many commands` 警告，降低「每 Tick 预测上限」或「预测次数预算」可缓解
+
+更新日志：
+
+- **2026-12-04**：发布 Lineup API 重制版。新增静默投掷、弹道记录与实测对比、纯预测自动寻点、候选列表、出手速度起跑偏移自校正；点位改存 `db/sources.json`
+
 ### FortniteDamage.lua — 堡垒之夜伤害数字
 
 原作者 **1-star**，汉化 + 资源内嵌整合。
@@ -185,9 +219,10 @@
 ## 安装
 
 1. 将需要的 `.lua` 脚本放入 `C:\neverwin\scripts\`
-2. `helper_data.txt` 放入 `C:\neverwin\scripts\data\`（仅 grenade_helper 需要）
-3. 在 Neverwin 脚本列表中启用，并勾选 **Allow Insecure**（MC Cheat HUD / HUD Misc 无需勾选；media_player_wyy 必须勾选）
-4. media_player_wyy 的 VIP 歌曲需登录 Cookie：放到 `C:\neverwin\scripts\data\music\cookie.txt`，或在面板中从剪贴板导入；中 / 韩文字体可选放入 `C:\neverwin\scripts\fonts\`
+2. `helper_data.txt` 放入 `C:\neverwin\scripts\data\`（仅 grenade_helper 需要；`helper_silent_v2.lua` 改用 `scripts\data\db\<脚本目录>\sources.json`，脚本自动创建，无需手动放置）
+3. 在 Neverwin 脚本列表中启用，并勾选 **Allow Insecure**（MC Cheat HUD / HUD Misc 无需勾选；media_player_wyy、helper_silent_v2 必须勾选）
+4. `helper_silent_v2.lua` 还需使用带 **Lineup API 1.0.4 / 1.0.5** 的 `neverlosecs2UPDATED(3.11).exe` 启动 CS2，否则脚本加载时 `assert` 会直接报错
+5. media_player_wyy 的 VIP 歌曲需登录 Cookie：放到 `C:\neverwin\scripts\data\music\cookie.txt`，或在面板中从剪贴板导入；中 / 韩文字体可选放入 `C:\neverwin\scripts\fonts\`
 
 ## 许可证
 
