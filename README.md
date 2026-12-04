@@ -31,7 +31,7 @@
 - **状态组（右列点位管理下方）**：Allow Insecure 开关 + 一键重载 + 作者信息 + 闲鱼链接（系统浏览器打开）
 - **数据文件**：`helper_data.txt` 存放点位（de_dust2 / de_mirage / de_nuke 等），改名/删除/新增均保留原格式
 
-> 这是基于 Lineup API 的旧分支，无需额外加载器。若你使用带 **Lineup API** 的加载器，请用下面的 `helper_silent_v2.lua`（静默投掷 + 纯预测寻点）。
+> 这是旧分支，不依赖 Lineup API，也无需额外加载器。若你使用带 **Lineup API** 的加载器，请用下面的 `helper_silent_v2.lua`（静默投掷 + 纯预测寻点）。
 
 ### helper_silent_v2.lua — 道具助手 v2（静默投掷 / 纯预测寻点）
 
